@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Create a Normal Page</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: #f0f2f5;
+    color: #222;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transition: background 0.5s, filter 0.3s;
+  }
+
+  header {
+    background: #1a1a1a;
+    color: white;
+    padding: 10px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 1000;
+    border-bottom: 2px solid #333;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  header h1 { font-size: 18px; letter-spacing: 1px; }
+  .header-controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+  select.lang-select {
+    background: #333;
+    color: white;
+    border: 1px solid #555;
+    padding: 6px 10px;
+    border-radius: 4px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+  .main-container {
+    display: flex;
+    flex: 1;
+    height: calc(100vh - 54px);
+  }
+
+  .sidebar {
+    width: 260px;
+    background: #252526;
+    color: #eee;
+    padding: 15px;
+    overflow-y: auto;
+    border-right: 2px solid #111;
+    z-index: 999;
+  }
+  .sidebar h3 {
+    font-size: 12px;
+    text-transform: uppercase;
+    color: #999;
+    margin: 14px 0 8px 0;
+    border-bottom: 1px solid #444;
+    padding-bottom: 4px;
+  }
+  .sidebar h3.weird-title { color: #ff4444; border-color: #ff4444; }
+
+  .tool-btn {
+    width: 100%;
+    padding: 9px 10px;
+    margin-bottom: 6px;
+    background: #333;
+    color: white;
+    border: 1px solid #444;
+    border-radius: 5px;
+    cursor: pointer;
+    text-align: left;
+    font-size: 13px;
+    transition: 0.2s;
+  }
+  .tool-btn:hover { background: #444; }
+
+  .weird-btn {
+    background: #3a1515;
+    border-color: #7a1c1c;
+    color: #ff9999;
+  }
+  .weird-btn:hover { background: #5e1919; color: white; }
+
+  #canvas {
+    flex: 1;
+    background: white;
+    margin: 16px;
+    border-radius: 8px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+    padding: 25px;
+    position: relative;
+    overflow: auto;
+    transition: transform 0.6s, background 0.4s;
+  }
+
+  .user-element {
+    margin-bottom: 15px;
+    padding: 10px;
+    border: 1px dashed transparent;
+    position: relative;
+    transition: transform 1s ease-in;
+  }
+  .user-element:hover { border-color: #aaa; }
+
+  .flying-object {
+    position: fixed;
+    font-size: 38px;
+    pointer-events: none;
+    z-index: 2000;
+    user-select: none;
+  }
+
+  @keyframes shake {
+    0% { transform: translate(2px, 1px) rotate(0deg); }
+    20% { transform: translate(-3px, -2px) rotate(-1deg); }
+    40% { transform: translate(3px, 2px) rotate(1deg); }
+    60% { transform: translate(-2px, 1px) rotate(0deg); }
+    80% { transform: translate(2px, -1px) rotate(1deg); }
+    100% { transform: translate(-1px, 2px) rotate(-1deg); }
+  }
+  .glitch-active {
+    animation: shake 0.18s infinite;
+    filter: invert(1) hue-rotate(180deg) contrast(200%);
+  }
+
+  .cursed-text {
+    font-family: 'Courier New', monospace;
+    color: #b30000 !important;
+    text-shadow: 2px 2px 5px black;
+    letter-spacing: 3px;
+  }
+
+  .action-btn {
+    background: #28a745;
+    color: white;
+    border: none;
+    padding: 7px 12px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-weight: bold;
+    font-size: 13px;
+  }
+  .action-btn:hover { opacity: 0.9; }
+
+  body.preview-mode .sidebar { display: none; }
+  body.preview-mode #canvas { margin: 0; border-radius: 0; }
+
+  @media (max-width: 700px) {
+    .main-container { flex-direction: column; }
+    .sidebar { width: 100%; height: 220px; border-right: none; border-bottom: 2px solid #111; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1 id="app-title">📄 Create a Normal Page</h1>
+  <div class="header-controls">
+    <select id="langSelect" class="lang-select" onchange="changeLanguage(this.value)">
+      <option value="el">🌍 Ελληνικά (Greek)</option>
+      <option value="en">🌍 English</option>
+      <option value="es">🌍 Español (Spanish)</option>
+      <option value="fr">🌍 Français (French)</option>
+      <option value="de">🌍 Deutsch (German)</option>
+      <option value="it">🌍 Italiano (Italian)</option>
+      <option value="pt">🌍 Português (Portuguese)</option>
+      <option value="ru">🌍 Русский (Russian)</option>
+      <option value="ja">🌍 日本語 (Japanese)</option>
+      <option value="ko">🌍 한국어 (Korean)</option>
+      <option value="zh">🌍 中文 (Chinese)</option>
+      <option value="ar">🌍 العربية (Arabic)</option>
+      <option value="hi">🌍 हिन्दी (Hindi)</option>
+      <option value="tr">🌍 Türkçe (Turkish)</option>
+      <option value="cursed">👁️ ̴V̴O̴I̴D̴ (Άγνωστη Γλώσσα)</option>
+    </select>
+    <button class="action-btn" id="btn-preview" onclick="togglePreview()">👁️ Προβολή / Επεξεργασία</button>
+    <button class="action-btn" id="btn-download" style="background:#007bff" onclick="downloadPage()">💾 Κατέβασμα Σελίδας</button>
+  </div>
+</header>
+
+<div class="main-container">
+  <div class="sidebar">
+    <h3 id="lbl-normal">✅ Φυσιολογικά Εργαλεία</h3>
+    <button class="tool-btn" id="t-heading" onclick="addHeading()">➕ Προσθήκη Τίτλου</button>
+    <button class="tool-btn" id="t-para" onclick="addParagraph()">📝 Προσθήκη Κειμένου</button>
+    <button class="tool-btn" id="t-box" onclick="addColorBox()">🟦 Προσθήκη Πλαισίου</button>
+    <button class="tool-btn" id="t-bg" onclick="changeBgColor()">🎨 Αλλαγή Χρώματος Σελίδας</button>
+
+    <h3 class="weird-title" id="lbl-weird">⚠️ Μη Φυσιολογικά Εργαλεία</h3>
+    <button class="tool-btn weird-btn" id="w-ghosts" onclick="spawnFlying('👻')">👻 Ιπτάμενα Φαντάσματα</button>
+    <button class="tool-btn weird-btn" id="w-eyes" onclick="spawnFlying('👁️')">👁️ Ιπτάμενα Μάτια</button>
+    <button class="tool-btn weird-btn" id="w-swords" onclick="spawnFlying('🗡️')">🗡️ Ιπτάμενα Σπαθιά</button>
+    <button class="tool-btn weird-btn" id="w-skulls" onclick="spawnFlying('💀')">💀 Ιπτάμενα Κρανία</button>
+    <button class="tool-btn weird-btn" id="w-curse" onclick="curseText()">🩸 Στοιχειωμένα Γράμματα</button>
+    <button class="tool-btn weird-btn" id="w-glitch" onclick="triggerGlitch()">⚡ Glitch & Τρόμος</button>
+    <button class="tool-btn weird-btn" id="w-gravity" onclick="dropGravity()">🕳️ Βαρύτητα (Πτώση Όλων)</button>
+    <button class="tool-btn weird-btn" id="w-flip" onclick="flipCanvas()">🙃 Αναποδογύρισμα Σελίδας</button>
+    <button class="tool-btn weird-btn" id="w-sound" onclick="playCreepySound()">🔊 Τρομακτικός Ήχος</button>
+    <button class="tool-btn weird-btn" id="w-clear" style="background:#111; color:#aaa;" onclick="clearWeird()">🧹 Καθαρισμός Εφέ</button>
+  </div>
+
+  <div id="canvas">
+    <div class="user-element" contenteditable="true">
+      <h2 id="default-h2">Η εντελώς φυσιολογική μου ιστοσελίδα</h2>
+    </div>
+    <div class="user-element" contenteditable="true">
+      <p id="default-p">Πάτα πάνω σε αυτό το κείμενο για να γράψεις ό,τι θέλεις, ή διάλεξε εργαλεία από το μενού...</p>
+    </div>
+  </div>
+</div>
+
+<script>
+  const canvas = document.getElementById('canvas');
+  let flyingIntervals = [];
+
+  const translations = {
+    el: {
+      normal: "✅ Φυσιολογικά Εργαλεία",
+      weird: "⚠️ Μη Φυσιολογικά Εργαλεία",
+      heading: "➕ Προσθήκη Τίτλου",
+      para: "📝 Προσθήκη Κειμένου",
+      box: "🟦 Προσθήκη Πλαισίου",
+      bg: "🎨 Αλλαγή Χρώματος Σελίδας",
+      ghosts: "👻 Ιπτάμενα Φαντάσματα",
+      eyes: "👁️ Ιπτάμενα Μάτια",
+      swords: "🗡️ Ιπτάμενα Σπαθιά",
+      skulls: "💀 Ιπτάμενα Κρανία",
+      curse: "🩸 Στοιχειωμένα Γράμματα",
+      glitch: "⚡ Glitch & Τρόμος",
+      gravity: "🕳️ Βαρύτητα (Πτώση Όλων)",
+      flip: "🙃 Αναποδογύρισμα Σελίδας",
+      sound: "🔊 Τρομακτικός Ήχος",
+      clear: "🧹 Καθαρισμός Εφέ",
+      preview: "👁️ Προβολή / Επεξεργασία",
+      download: "💾 Κατέβασμα Σελίδας",
+      dh2: "Η εντελώς φυσιολογική μου ιστοσελίδα",
+      dp: "Πάτα πάνω σε αυτό το κείμενο για να γράψεις ό,τι θέλεις, ή διάλεξε εργαλεία από το μενού..."
+    },
+    en: {
+      normal: "✅ Normal Tools",
+      weird: "⚠️ Abnormal Tools",
+      heading: "➕ Add Heading",
+      para: "📝 Add Text",
+      box: "🟦 Add Box",
+      bg: "🎨 Change Page Color",
+      ghosts: "👻 Flying Ghosts",
+      eyes: "👁️ Flying Eyes",
+      swords: "🗡️ Flying Swords",
+      skulls: "💀 Flying Skulls",
+      curse: "🩸 Cursed Letters",
+      glitch: "⚡ Glitch & Horror",
+      gravity: "🕳️ Gravity (Drop Everything)",
+      flip: "🙃 Flip Page",
+      sound: "🔊 Creepy Sound",
+      clear: "🧹 Clear Effects",
+      preview: "👁️ Preview / Edit",
+      download: "💾 Download Page",
+      dh2: "My Completely Normal Website",
+      dp: "Click on this text to write anything you want, or pick tools from the menu..."
+    },
+    es: {
+      normal: "✅ Herramientas Normales",
+      weird: "⚠️ Herramientas Anormales",
+      heading: "➕ Añadir Título",
+      para: "📝 Añadir Texto",
+      box: "🟦 Añadir Caja",
+      bg: "🎨 Cambiar Color",
+      ghosts: "👻 Fantasmas Voladores",
+      eyes: "👁️ Ojos Voladores",
+      swords: "🗡️ Espadas Voladoras",
+      skulls: "💀 Calaveras Voladoras",
+      curse: "🩸 Letras Malditas",
+      glitch: "⚡ Glitch y Terror",
+      gravity: "🕳️ Gravedad",
+      flip: "🙃 Voltear Página",
+      sound: "🔊 Sonido Terrorífico",
+      clear: "🧹 Limpiar Efectos",
+      preview: "👁️ Vista Previa",
+      download: "💾 Descargar Página",
+      dh2: "Mi página web completamente normal",
+      dp: "Haz clic aquí para escribir lo que quieras..."
+    },
+    fr: {
+      normal: "✅ Outils Normaux",
+      weird: "⚠️ Outils Anormaux",
+      heading: "➕ Ajouter un Titre",
+      para: "📝 Ajouter du Texte",
+      box: "🟦 Ajouter une Boîte",
+      bg: "🎨 Changer la Couleur",
+      ghosts: "👻 Fantômes Volants",
+      eyes: "👁️ Yeux Volants",
+      swords: "🗡️ Épées Volantes",
+      skulls: "💀 Crânes Volants",
+      curse: "🩸 Lettres Maudites",
+      glitch: "⚡ Glitch & Horreur",
+      gravity: "🕳️ Gravité",
+      flip: "🙃 Retourner la Page",
+      sound: "🔊 Son Effrayant",
+      clear: "🧹 Effacer les Effets",
+      preview: "👁️ Aperçu / Éditer",
+      download: "💾 Télécharger",
+      dh2: "Mon site web tout à fait normal",
+      dp: "Cliquez ici pour écrire ce que vous voulez..."
+    },
+    de: {
+      normal: "✅ Normale Werkzeuge",
+      weird: "⚠️ Unnormale Werkzeuge",
+      heading: "➕ Überschrift hinzufügen",
+      para: "📝 Text hinzufügen",
+      box: "🟦 Box hinzufügen",
+      bg: "🎨 Seitenfarbe ändern",
+      ghosts: "👻 Fliegende Geister",
+      eyes: "👁️ Fliegende Augen",
+      swords: "🗡️ Fliegende Schwerter",
+      skulls: "💀 Fliegende Schädel",
+      curse: "🩸 Verfluchte Buchstaben",
+      glitch: "⚡ Glitch & Horror",
+      gravity: "🕳️ Schwerkraft",
+      flip: "🙃 Seite umdrehen",
+      sound: "🔊 Gruseliger Sound",
+      clear: "🧹 Effekte löschen",
+      preview: "👁️ Vorschau",
+      download: "💾 Herunterladen",
+      dh2: "Meine völlig normale Webseite",
+      dp: "Klicke hier, um etwas zu schreiben..."
+    },
+    it: {
+      normal: "✅ Strumenti Normali",
+      weird: "⚠️ Strumenti Anormali",
+      heading: "➕ Aggiungi Titolo",
+      para: "📝 Aggiungi Testo",
+      box: "🟦 Aggiungi Riquadro",
+      bg: "🎨 Cambia Colore",
+      ghosts: "👻 Fantasmi Volanti",
+      eyes: "👁️ Occhi Volanti",
+      swords: "🗡️ Spade Volanti",
+      skulls: "💀 Teschi Volanti",
+      curse: "🩸 Lettere Maledette",
+      glitch: "⚡ Glitch e Orrore",
+      gravity: "🕳️ Gravità",
+      flip: "🙃 Capovolgi Pagina",
+      sound: "🔊 Suono Inquietante",
+      clear: "🧹 Pulisci Effetti",
+      preview: "👁️ Anteprima",
+      download: "💾 Scarica Pagina",
+      dh2: "Il mio sito web completamente normale",
+      dp: "Clicca qui per scrivere quello che vuoi..."
+    },
+    pt: {
+      normal: "✅ Ferramentas Normais",
+      weird: "⚠️ Ferramentas Anormais",
+      heading: "➕ Adicionar Título",
+      para: "📝 Adicionar Texto",
+      box: "🟦 Adicionar Caixa",
+      bg: "🎨 Mudar Cor",
+      ghosts: "👻 Fantasmas Voadores",
+      eyes: "👁️ Olhos Voadores",
+      swords: "🗡️ Espadas Voadoras",
+      skulls: "💀 Caveiras Voadoras",
+      curse: "🩸 Letras Amaldiçoadas",
+      glitch: "⚡ Glitch e Terror",
+      gravity: "🕳️ Gravidade",
+      flip: "🙃 Inverter Página",
+      sound: "🔊 Som Assustador",
+      clear: "🧹 Limpar Efeitos",
+      preview: "👁️ Visualizar",
+      download: "💾 Baixar Página",
+      dh2: "Meu site completamente normal",
+      dp: "Clique aqui para escrever o que quiser..."
+    },
+    ru: {
+      normal: "✅ Обычные инструменты",
+      weird: "⚠️ Ненормальные инструменты",
+      heading: "➕ Добавить заголовок",
+      para: "📝 Добавить текст",
+      box: "🟦 Добавить блок",
+      bg: "🎨 Изменить цвет",
+      ghosts: "👻 Летающие призраки",
+      eyes: "👁️ Летающие глаза",
+      swords: "🗡️ Летающие мечи",
+      skulls: "💀 Летающие черепа",
+      curse: "🩸 Проклятые буквы",
+      glitch: "⚡ Глитч и ужас",
+      gravity: "🕳️ Гравитация",
+      flip: "🙃 Перевернуть страницу",
+      sound: "🔊 Жуткий звук",
+      clear: "🧹 Очистить эффекты",
+      preview: "👁️ Просмотр",
+      download: "💾 Скачать страницу",
+      dh2: "Мой совершенно обычный сайт",
+      dp: "Нажмите сюда, чтобы написать что угодно..."
+    },
+    ja: {
+      normal: "✅ 通常のツール",
+      weird: "⚠️ 異常なツール",
+      heading: "➕ 見出しを追加",
+      para: "📝 テキストを追加",
+      box: "🟦 ボックスを追加",
+      bg: "🎨 背景色を変更",
+      ghosts: "👻 空飛ぶ幽霊",
+      eyes: "👁️ 空飛ぶ目",
+      swords: "🗡️ 空飛ぶ剣",
+      skulls: "💀 空飛ぶ頭蓋骨",
+      curse: "🩸 呪われた文字",
+      glitch: "⚡ グリッチ＆ホラー",
+      gravity: "🕳️ 重力",
+      flip: "🙃 ページを反転",
+      sound: "🔊 不気味な音",
+      clear: "🧹 エフェクトを消去",
+      preview: "👁️ プレビュー",
+      download: "💾 ダウンロード",
+      dh2: "私の完全に普通のウェブサイト",
+      dp: "ここをクリックして自由に入力してください..."
+    },
+    ko: {
+      normal: "✅ 일반 도구",
+      weird: "⚠️ 비정상 도구",
+      heading: "➕ 제목 추가",
+      para: "📝 텍스트 추가",
+      box: "🟦 상자 추가",
+      bg: "🎨 배경색 변경",
+      ghosts: "👻 날아다니는 유령",
+      eyes: "👁️ 날아다니는 눈",
+      swords: "🗡️ 날아다니는 검",
+      skulls: "💀 날아다니는 해골",
+      curse: "🩸 저주받은 글자",
+      glitch: "⚡ 글리치 & 공포",
+      gravity: "🕳️ 중력",
+      flip: "🙃 페이지 뒤집기",
+      sound: "🔊 무서운 소리",
+      clear: "🧹 효과 지우기",
+      preview: "👁️ 미리보기",
+      download: "💾 다운로드",
+      dh2: "나의 완전히 평범한 웹사이트",
+      dp: "여기를 클릭하여 원하는 내용을 입력하세요..."
+    },
+    zh: {
+      normal: "✅ 正常工具",
+      weird: "⚠️ 异常工具",
+      heading: "➕ 添加标题",
+      para: "📝 添加文本",
+      box: "🟦 添加方框",
+      bg: "🎨 更改背景色",
+      ghosts: "👻 飞行的幽灵",
+      eyes: "👁️ 飞行的眼睛",
+      swords: "🗡️ 飞行的剑",
+      skulls: "💀 飞行的骷髅",
+      curse: "🩸 诅咒文字",
+      glitch: "⚡ 故障与恐怖",
+      gravity: "🕳️ 重力坠落",
+      flip: "🙃 翻转页面",
+      sound: "🔊 恐怖音效",
+      clear: "🧹 清除特效",
+      preview: "👁️ 预览 / 编辑",
+      download: "💾 下载页面",
+      dh2: "我完全正常的网站",
+      dp: "点击此处输入任何内容..."
+    },
+    ar: {
+      normal: "✅ أدوات عادية",
+      weird: "⚠️ أدوات غير طبيعية",
+      heading: "➕ إضافة عنوان",
+      para: "📝 إضافة نص",
+      box: "🟦 إضافة مربع",
+      bg: "🎨 تغيير اللون",
+      ghosts: "👻 أشباح طائرة",
+      eyes: "👁️ عيون طائرة",
+      swords: "🗡️ سيوف طائرة",
+      skulls: "💀 جماجم طائرة",
+      curse: "🩸 حروف ملعونة",
+      glitch: "⚡ خلل ورعب",
+      gravity: "🕳️ جاذبية",
+      flip: "🙃 قلب الصفحة",
+      sound: "🔊 صوت مخيف",
+      clear: "🧹 مسح التأثيرات",
+      preview: "👁️ معاينة",
+      download: "💾 تحميل الصفحة",
+      dh2: "موقعي الطبيعي تماماً",
+      dp: "انقر هنا لكتابة ما تريد..."
+    },
+    hi: {
+      normal: "✅ सामान्य उपकरण",
+      weird: "⚠️ असामान्य उपकरण",
+      heading: "➕ शीर्षक जोड़ें",
+      para: "📝 टेक्स्ट जोड़ें",
+      box: "🟦 बॉक्स जोड़ें",
+      bg: "🎨 रंग बदलें",
+      ghosts: "👻 उड़ते भूत",
+      eyes: "👁️ उड़ती आँखें",
+      swords: "🗡️ उड़ती तलवारें",
+      skulls: "💀 उड़ती खोपड़ियाँ",
+      curse: "🩸 शापित अक्षर",
+      glitch: "⚡ ग्लिच और डर",
+      gravity: "🕳️ गुरुत्वाकर्षण",
+      flip: "🙃 पेज पलटें",
+      sound: "🔊 डरावनी आवाज़",
+      clear: "🧹 प्रभाव साफ़ करें",
+      preview: "👁️ पूर्वावलोकन",
+      download: "💾 डाउनलोड करें",
+      dh2: "मेरी पूरी तरह से सामान्य वेबसाइट",
+      dp: "कुछ भी लिखने के लिए यहाँ क्लिक करें..."
+    },
+    tr: {
+      normal: "✅ Normal Araçlar",
+      weird: "⚠️ Anormal Araçlar",
+      heading: "➕ Başlık Ekle",
+      para: "📝 Metin Ekle",
+      box: "🟦 Kutu Ekle",
+      bg: "🎨 Rengi Değiştir",
+      ghosts: "👻 Uçan Hayaletler",
+      eyes: "👁️ Uçan Gözler",
+      swords: "🗡️ Uçan Kılıçlar",
+      skulls: "💀 Uçan Kafatasları",
+      curse: "🩸 Lanetli Harfler",
+      glitch: "⚡ Glitch ve Korku",
+      gravity: "🕳️ Yerçekimi",
+      flip: "🙃 Sayfayı Çevir",
+      sound: "🔊 Korkunç Ses",
+      clear: "🧹 Efektleri Temizle",
+      preview: "👁️ Önizleme",
+      download: "💾 Sayfayı İndir",
+      dh2: "Tamamen normal web sitem",
+      dp: "İstediğiniz her şeyi yazmak için buraya tıklayın..."
+    },
+    cursed: {
+      normal: "👁️ N̴O̴T̴ ̴N̴O̴R̴M̴A̴L̴",
+      weird: "⚠️ E̴R̴R̴O̴R̴_̴6̴6̴6̴",
+      heading: "➕ ̴A̴D̴D̴_̴V̴O̴I̴D̴",
+      para: "📝 ̴W̴H̴I̴S̴P̴E̴R̴",
+      box: "🟦 ̴T̴R̴A̴P̴",
+      bg: "🎨 ̴D̴A̴R̴K̴N̴E̴S̴S̴",
+      ghosts: "👻 ̴S̴O̴U̴L̴S̴",
+      eyes: "👁️ ̴W̴A̴T̴C̴H̴I̴N̴G̴",
+      swords: "🗡️ ̴B̴L̴A̴D̴E̴S̴",
+      skulls: "💀 ̴B̴O̴N̴E̴S̴",
+      curse: "🩸 ̴C̴U̴R̴S̴E̴",
+      glitch: "⚡ ̴B̴R̴E̴A̴K̴",
+      gravity: "🕳️ ̴F̴A̴L̴L̴",
+      flip: "🙃 ̴U̴P̴S̴I̴D̴E̴",
+      sound: "🔊 ̴S̴C̴R̴E̴A̴M̴",
+      clear: "🧹 ̴E̴S̴C̴A̴P̴E̴",
+      preview: "👁️ ̴S̴E̴E̴",
+      download: "💾 ̴K̴E̴E̴P̴",
+      dh2: "T̴H̴I̴S̴ ̴I̴S̴ ̴N̴O̴T̴ ̴A̴ ̴N̴O̴R̴M̴A̴L̴ ̴P̴A̴G̴E̴",
+      dp: "T̴H̴E̴Y̴ ̴A̴R̴E̴ ̴W̴A̴T̴C̴H̴I̴N̴G̴ ̴Y̴O̴U̴..."
+    }
+  };
+
+  function changeLanguage(lang) {
+    const t = translations[lang] || translations.en;
+    document.getElementById('lbl-normal').innerText = t.normal;
+    document.getElementById('lbl-weird').innerText = t.weird;
+    document.getElementById('t-heading').innerText = t.heading;
+    document.getElementById('t-para').innerText = t.para;
+    document.getElementById('t-box').innerText = t.box;
+    document.getElementById('t-bg').innerText = t.bg;
+    document.getElementById('w-ghosts').innerText = t.ghosts;
+    document.getElementById('w-eyes').innerText = t.eyes;
+    document.getElementById('w-swords').innerText = t.swords;
+    document.getElementById('w-skulls').innerText = t.skulls;
+    document.getElementById('w-curse').innerText = t.curse;
+    document.getElementById('w-glitch').innerText = t.glitch;
+    document.getElementById('w-gravity').innerText = t.gravity;
+    document.getElementById('w-flip').innerText = t.flip;
+    document.getElementById('w-sound').innerText = t.sound;
+    document.getElementById('w-clear').innerText = t.clear;
+    document.getElementById('btn-preview').innerText = t.preview;
+    document.getElementById('btn-download').innerText = t.download;
+
+    const dh2 = document.getElementById('default-h2');
+    const dp = document.getElementById('default-p');
+    if (dh2) dh2.innerText = t.dh2;
+    if (dp) dp.innerText = t.dp;
+
+    if (lang === 'cursed') {
+      playCreepySound();
+      document.body.style.background = '#000';
+    }
+  }
+
+  function addHeading() {
+    const el = document.createElement('div');
+    el.className = 'user-element';
+    el.contentEditable = true;
+    el.innerHTML = '<h2>Νέος Τίτλος / New Heading</h2>';
+    canvas.appendChild(el);
+  }
+
+  function addParagraph() {
+    const el = document.createElement('div');
+    el.className = 'user-element';
+    el.contentEditable = true;
+    el.innerHTML = '<p>Γράψε εδώ το κείμενό σου... / Write your text here...</p>';
+    canvas.appendChild(el);
+  }
+
+  function addColorBox() {
+    const el = document.createElement('div');
+    el.className = 'user-element';
+    el.contentEditable = true;
+    el.style.background = '#e9ecef';
+    el.style.borderRadius = '8px';
+    el.style.padding = '20px';
+    el.innerHTML = '<strong>Πλαίσιο Σημειώσεων / Note Box</strong><p>Πάτα για επεξεργασία...</p>';
+    canvas.appendChild(el);
+  }
+
+  function changeBgColor() {
+    const colors = ['#ffffff', '#fff3cd', '#d1ecf1', '#f8d7da', '#121212', '#000000'];
+    const next = colors[Math.floor(Math.random() * colors.length)];
+    canvas.style.backgroundColor = next;
+    canvas.style.color = (next === '#121212' || next === '#000000') ? '#00ff00' : '#222';
+  }
+
+  function spawnFlying(emoji) {
+    for (let i = 0; i < 6; i++) {
+      const item = document.createElement('div');
+      item.className = 'flying-object';
+      item.innerText = emoji;
+      document.body.appendChild(item);
+
+      let x = Math.random() * window.innerWidth;
+      let y = Math.random() * window.innerHeight;
+      let dx = (Math.random() - 0.5) * 10;
+      let dy = (Math.random() - 0.5) * 10;
+      let angle = 0;
+
+      const interval = setInterval(() => {
+        x += dx;
+        y += dy;
+        angle += 5;
+        if (x < 0 || x > window.innerWidth - 40) dx = -dx;
+        if (y < 0 || y > window.innerHeight - 40) dy = -dy;
+        item.style.left = x + 'px';
+        item.style.top = y + 'px';
+        item.style.transform = `rotate(${angle}deg)`;
+      }, 30);
+
+      flyingIntervals.push({ interval, item });
+    }
+  }
+
+  function curseText() {
+    const elements = canvas.querySelectorAll('.user-element');
+    elements.forEach(el => {
+      el.classList.toggle('cursed-text');
+      el.innerText = el.innerText.split('').join('̷');
+    });
+  }
+
+  function triggerGlitch() {
+    document.body.classList.add('glitch-active');
+    playCreepySound();
+    setTimeout(() => {
+      document.body.classList.remove('glitch-active');
+    }, 2000);
+  }
+
+  function dropGravity() {
+    const elements = canvas.querySelectorAll('.user-element');
+    elements.forEach((el, idx) => {
+      const rot = (Math.random() - 0.5) * 40;
+      el.style.transform = `translateY(${250 + idx * 30}px) rotate(${rot}deg)`;
+    });
+  }
+
+  let flipped = false;
+  function flipCanvas() {
+    flipped = !flipped;
+    canvas.style.transform = flipped ? 'rotate(180deg)' : 'rotate(0deg)';
+  }
+
+  function playCreepySound() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(120, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(35, ctx.currentTime + 1.5);
+      gain.gain.setValueAtTime(0.3, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 1.5);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 1.5);
+    } catch (e) {}
+  }
+
+  function clearWeird() {
+    flyingIntervals.forEach(obj => {
+      clearInterval(obj.interval);
+      obj.item.remove();
+    });
+    flyingIntervals = [];
+    canvas.style.transform = 'rotate(0deg)';
+    flipped = false;
+    document.body.classList.remove('glitch-active');
+    const elements = canvas.querySelectorAll('.user-element');
+    elements.forEach(el => {
+      el.style.transform = 'none';
+      el.classList.remove('cursed-text');
+    });
+  }
+
+  function togglePreview() {
+    document.body.classList.toggle('preview-mode');
+  }
+
+  function downloadPage() {
+    const content = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>My Normal Page</title></head><body style="background:${canvas.style.backgroundColor || 'white'}; color:${canvas.style.color || 'black'}; font-family:sans-serif; padding:40px;">${canvas.innerHTML}</body></html>`;
+    const blob = new Blob([content], { type: 'text/html' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'my-normal-page.html';
+    a.click();
+  }
+</script>
+
+</body>
+</html>
